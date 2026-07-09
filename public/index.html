@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InstaCamp — Earn credits, grow your followers</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="wrap header-row">
+      <div class="logo">📸 Insta<em>Camp</em></div>
+      <div class="credits-pill">💎 <b id="creditsValue">…</b>&nbsp;credits</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Grow your Instagram,<br /><span>free &amp; without sign-up</span></h1>
+      <p>Follow and like other people to earn credits, then spend them to get real followers and likes on your own account. Your credits are saved right in this browser.</p>
+      <div class="steps">
+        <div class="step">1️⃣ <b>Complete tasks</b> — follow &amp; like</div>
+        <div class="step">2️⃣ <b>Earn credits</b> 💎</div>
+        <div class="step">3️⃣ <b>Promote yourself</b> 🚀</div>
+      </div>
+    </section>
+
+    <div id="broadcast" class="broadcast hidden"><span class="horn">📢</span><span id="broadcastText"></span></div>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="earn">💰 Earn</button>
+      <button class="tab" data-tab="promote">🚀 Promote</button>
+      <button class="tab" data-tab="redeem">🎁 Redeem</button>
+      <button class="tab" data-tab="mine">📊 My Stats</button>
+    </nav>
+
+    <div id="msg" class="msg hidden"></div>
+
+    <!-- EARN -->
+    <section id="tab-earn" class="tab-panel">
+      <div id="taskList" class="task-list">
+        <div class="empty">Loading tasks…</div>
+      </div>
+    </section>
+
+    <!-- PROMOTE -->
+    <section id="tab-promote" class="tab-panel hidden">
+      <form id="promoteForm" class="card form">
+        <h2>🚀 Promote your Instagram</h2>
+        <div class="price-cards">
+          <button type="button" class="price-card active" data-type="instagram_follow">
+            <div class="price-icon">👤</div>
+            <div class="price-name">Followers</div>
+            <div class="price-tag"><b>2</b> 💎 <span>per follower</span></div>
+          </button>
+          <button type="button" class="price-card" data-type="instagram_like">
+            <div class="price-icon">❤️</div>
+            <div class="price-name">Likes</div>
+            <div class="price-tag"><b>1.5</b> 💎 <span>per like</span></div>
+          </button>
+        </div>
+        <label>How many?
+          <input id="pTarget" type="number" min="1" max="1000" value="5" required />
+        </label>
+        <label>Your Instagram link
+          <input id="pLink" type="url" placeholder="https://instagram.com/your_username" required />
+        </label>
+        <div class="cost-line">Total cost: <strong id="pCost">10</strong> 💎 credits</div>
+        <button type="submit" class="btn primary big">Start promotion 🚀</button>
+      </form>
+    </section>
+
+    <!-- REDEEM -->
+    <section id="tab-redeem" class="tab-panel hidden">
+      <form id="redeemForm" class="card form">
+        <h2>🎁 Redeem a bonus code</h2>
+        <p class="hint">Got a code from our Telegram channel or a giveaway? Enter it here for free credits.</p>
+        <label>Code
+          <input id="rCode" type="text" placeholder="e.g. WELCOME10" autocomplete="off" required />
+        </label>
+        <button type="submit" class="btn primary big">Redeem code 🎁</button>
+      </form>
+    </section>
+
+    <!-- MY PROMOTIONS -->
+    <section id="tab-mine" class="tab-panel hidden">
+      <div id="mineList" class="task-list">
+        <div class="empty">Loading…</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>InstaCamp 💎 Your credits live in this browser — clearing browser data will reset them.</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

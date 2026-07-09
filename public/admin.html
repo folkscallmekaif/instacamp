@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InstaCamp — Admin</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="wrap header-row">
+      <div class="logo">🛠️ Insta<em>Camp</em> Admin</div>
+      <a class="credits-pill" href="/" style="text-decoration:none">← Back to site</a>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding-top:24px">
+    <div id="msg" class="msg hidden"></div>
+
+    <div class="card form" style="margin-bottom:16px">
+      <label>🔑 Admin key <span class="hint" style="font-weight:400">(printed in server console, saved in <code>data/admin-key.txt</code>)</span>
+        <input id="aKey" type="password" autocomplete="off" placeholder="Paste your admin key" />
+      </label>
+    </div>
+
+    <!-- BROADCAST -->
+    <form id="broadcastForm" class="card form" style="margin-bottom:16px">
+      <h2>📢 Broadcast message</h2>
+      <p class="hint">Shown as a banner to every visitor on the main page. Leave empty and save to remove it.</p>
+      <label>Message
+        <textarea id="bText" rows="2" maxlength="300" placeholder="e.g. 🎉 Weekend bonus! Use code CAMP-FUN for 20 free credits"></textarea>
+      </label>
+      <button type="submit" class="btn primary">Publish broadcast 📢</button>
+    </form>
+
+    <!-- REDEEM CODES -->
+    <form id="codeForm" class="card form" style="margin-bottom:16px">
+      <h2>🎁 Redeem codes</h2>
+      <div class="row2">
+        <label>Code <span class="hint" style="font-weight:400">(leave empty to auto-generate)</span>
+          <input id="aCode" type="text" placeholder="WELCOME10 or leave empty" autocomplete="off" />
+        </label>
+        <label>Credits it gives
+          <input id="aCredits" type="number" min="1" max="100000" value="10" required />
+        </label>
+      </div>
+      <label>Max uses (0 = unlimited)
+        <input id="aMax" type="number" min="0" value="0" required />
+      </label>
+      <button type="submit" class="btn primary">✨ Generate code</button>
+      <div id="codeList" class="task-list" style="margin-top:8px"><div class="empty">Enter your admin key to see existing codes.</div></div>
+      <button type="button" id="refreshBtn" class="btn">Refresh list</button>
+    </form>
+
+    <!-- ADMIN TASK -->
+    <form id="taskForm" class="card form">
+      <h2>➕ Add a task (free, admin only)</h2>
+      <p class="hint">Add your own links for users to complete — e.g. your Telegram channel. Costs no credits.</p>
+      <div class="row2">
+        <label>Type
+          <select id="tType">
+            <option value="telegram_join">Join Telegram channel</option>
+            <option value="instagram_follow">Follow on Instagram</option>
+            <option value="instagram_like">Like Instagram post</option>
+          </select>
+        </label>
+        <label>How many completions
+          <input id="tTarget" type="number" min="1" max="1000000" value="100" required />
+        </label>
+      </div>
+      <label>Link
+        <input id="tLink" type="url" placeholder="https://t.me/your_channel" required />
+      </label>
+      <button type="submit" class="btn primary">Add task ➕</button>
+    </form>
+  </main>
+
+  <footer>InstaCamp admin — keep your key secret.</footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const key = () => $("aKey").value.trim();
+
+    function showMsg(text, ok) {
+      const el = $("msg");
+      el.textContent = text;
+      el.className = "msg " + (ok ? "ok" : "err");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 6000);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    async function api(path, opts) {
+      const res = await fetch(path, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+    const post = (path, body) =>
+      api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+    // remember key locally so you don't retype it
+    $("aKey").value = localStorage.getItem("instacamp_admin_key") || "";
+    $("aKey").addEventListener("input", () => localStorage.setItem("instacamp_admin_key", key()));
+
+    $("broadcastForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      try {
+        const r = await post("/api/admin/broadcast", { key: key(), text: $("bText").value });
+        showMsg(r.broadcast ? "Broadcast published ✔" : "Broadcast removed ✔", true);
+      } catch (e) { showMsg(e.message, false); }
+    });
+
+    $("codeForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      try {
+        const r = await post("/api/admin/codes", {
+          key: key(),
+          code: $("aCode").value,
+          credits: $("aCredits").value,
+          maxUses: $("aMax").value,
+        });
+        showMsg("Code created: " + r.code + " ✔", true);
+        $("aCode").value = "";
+        loadCodes();
+      } catch (e) { showMsg(e.message, false); }
+    });
+
+    $("taskForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      try {
+        await post("/api/admin/task", {
+          key: key(),
+          type: $("tType").value,
+          link: $("tLink").value.trim(),
+          target: $("tTarget").value,
+        });
+        showMsg("Task added — users can now earn from it ✔", true);
+        $("tLink").value = "";
+      } catch (e) { showMsg(e.message, false); }
+    });
+
+    $("tType").addEventListener("change", () => {
+      const ph = {
+        telegram_join: "https://t.me/your_channel",
+        instagram_follow: "https://instagram.com/your_username",
+        instagram_like: "https://instagram.com/p/your_post_id",
+      };
+      $("tLink").placeholder = ph[$("tType").value];
+    });
+
+    async function loadCodes() {
+      if (!key()) return;
+      const list = $("codeList");
+      try {
+        const { codes } = await api("/api/admin/codes?key=" + encodeURIComponent(key()));
+        if (!codes.length) { list.innerHTML = '<div class="empty">No codes yet.</div>'; return; }
+        list.innerHTML = "";
+        codes.forEach((c) => {
+          const div = document.createElement("div");
+          div.className = "card task-card";
+          div.innerHTML =
+            '<div class="task-icon">🎁</div>' +
+            '<div class="task-info"><div class="task-title"></div>' +
+            '<span class="task-link">gives ' + c.credits + " 💎</span></div>" +
+            '<div class="task-reward">' + c.uses + " / " + (c.maxUses || "∞") + " used</div>" +
+            '<button type="button" class="btn">Copy</button>';
+          div.querySelector(".task-title").textContent = c.code;
+          div.querySelector("button").addEventListener("click", (e) => {
+            navigator.clipboard.writeText(c.code);
+            e.target.textContent = "Copied ✔";
+            setTimeout(() => (e.target.textContent = "Copy"), 1500);
+          });
+          list.appendChild(div);
+        });
+      } catch (e) {
+        list.innerHTML = '<div class="empty">' + e.message + "</div>";
+      }
+    }
+    $("refreshBtn").addEventListener("click", loadCodes);
+    if (key()) loadCodes();
+  </script>
+</body>
+</html>
