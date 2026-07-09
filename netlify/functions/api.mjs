@@ -116,8 +116,12 @@ export default async (req) => {
     if (!task || task.remaining <= 0) return json(400, { error: "Task is no longer available" });
     if (task.createdBy === body.uid) return json(400, { error: "You cannot claim your own promotion" });
     if (user.completed[task.id]) return json(400, { error: "You already completed this task" });
+    if (user.lastClaimAt && Date.now() - user.lastClaimAt < 15000) {
+      return json(429, { error: "Slow down — wait a few seconds between tasks" });
+    }
     task.remaining -= 1;
     user.completed[task.id] = Date.now();
+    user.lastClaimAt = Date.now();
     user.credits = Math.round((user.credits + EARN_PER_TASK) * 10) / 10;
     await save();
     return json(200, { credits: user.credits, earned: EARN_PER_TASK });

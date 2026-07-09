@@ -156,9 +156,13 @@ const server = http.createServer(async (req, res) => {
         if (!task || task.remaining <= 0) return json(res, 400, { error: "Task is no longer available" });
         if (task.createdBy === body.uid) return json(res, 400, { error: "You cannot claim your own promotion" });
         if (user.completed[task.id]) return json(res, 400, { error: "You already completed this task" });
+        if (user.lastClaimAt && Date.now() - user.lastClaimAt < 15000) {
+          return json(res, 429, { error: "Slow down — wait a few seconds between tasks" });
+        }
         task.remaining -= 1;
         user.completed[task.id] = Date.now();
-        user.credits += EARN_PER_TASK;
+        user.lastClaimAt = Date.now();
+        user.credits = Math.round((user.credits + EARN_PER_TASK) * 10) / 10;
         saveDb();
         return json(res, 200, { credits: user.credits, earned: EARN_PER_TASK });
       }

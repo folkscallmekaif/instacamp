@@ -4,7 +4,7 @@ const TYPE_META = {
   instagram_like: { icon: "❤️", title: "Like Instagram post", action: "Open & Like" },
   telegram_join: { icon: "✈️", title: "Join Telegram channel", action: "Open & Join" },
 };
-const CLAIM_WAIT = 10; // seconds before Claim unlocks
+const CLAIM_WAIT = 12; // seconds the user must actually spend on the other tab
 
 let UID = localStorage.getItem("instacamp_uid");
 let CONFIG = { earnPerTask: 2, costPerType: { instagram_follow: 2, instagram_like: 1.5 } };
@@ -137,15 +137,27 @@ async function loadTasks() {
 function startTask(task, btn) {
   window.open(task.link, "_blank", "noopener");
   btn.disabled = true;
-  let left = CLAIM_WAIT;
-  btn.textContent = "Wait " + left + "s…";
-  const timer = setInterval(() => {
-    left -= 1;
-    if (left > 0) {
-      btn.textContent = "Wait " + left + "s…";
-      return;
+  btn.textContent = "Do the task on the other tab…";
+  // Only time actually spent away from this page counts toward unlocking Claim
+  let awayMs = 0;
+  let hiddenAt = document.hidden ? Date.now() : null;
+  const onVis = () => {
+    if (document.hidden) {
+      hiddenAt = Date.now();
+    } else if (hiddenAt) {
+      awayMs += Date.now() - hiddenAt;
+      hiddenAt = null;
+      const leftS = Math.ceil(CLAIM_WAIT - awayMs / 1000);
+      if (leftS > 0) {
+        btn.textContent = "Not done yet — " + leftS + "s more on the task";
+        return;
+      }
+      document.removeEventListener("visibilitychange", onVis);
+      unlock();
     }
-    clearInterval(timer);
+  };
+  document.addEventListener("visibilitychange", onVis);
+  function unlock() {
     btn.disabled = false;
     btn.className = "btn claim";
     btn.textContent = "Claim +" + task.reward + " 💎";
@@ -165,7 +177,7 @@ function startTask(task, btn) {
         loadTasks();
       }
     };
-  }, 1000);
+  }
 }
 
 // ---------- promote ----------
